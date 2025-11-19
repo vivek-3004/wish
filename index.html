@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cosmic Wish Generator</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- Load Lucide icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root {
+            --primary-color: #5b21b6; /* Violet-700 */
+            --secondary-color: #9333ea; /* Violet-600 */
+            --accent-color: #fcd34d; /* Amber-300 */
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #1f2937, #111827); /* Dark, cosmic background */
+            min-height: 100vh;
+        }
+        .card {
+            background-color: #1f2937;
+            border: 1px solid #374151;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.2), 0 4px 6px -2px rgba(0, 0, 0, 0.1);
+        }
+        .generate-button {
+            background-color: var(--secondary-color);
+            transition: all 0.2s;
+        }
+        .generate-button:hover {
+            background-color: var(--primary-color);
+            transform: translateY(-1px);
+            box-shadow: 0 5px 15px rgba(147, 51, 234, 0.4);
+        }
+        .wish-output {
+            border-left: 4px solid var(--accent-color);
+            background-color: #2b3543;
+        }
+        /* Custom spinner style for loading */
+        .spinner {
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-top: 4px solid var(--accent-color);
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        /* Style for mobile focus states */
+        textarea:focus, button:focus {
+            outline: 2px solid var(--accent-color);
+            outline-offset: 2px;
+        }
+        .download-button {
+            background-color: #374151; /* Gray-700 */
+        }
+        .download-button:hover {
+            background-color: #4b5563; /* Gray-600 */
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center p-4">
+
+    <div class="w-full max-w-lg mx-auto card p-6 md:p-8 rounded-xl space-y-6">
+
+        <header class="text-center text-white">
+            <div class="flex items-center justify-center space-x-3 mb-2">
+                <i data-lucide="sparkles" class="text-yellow-400 w-8 h-8"></i>
+                <h1 class="text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 to-purple-400">
+                    Cosmic Wish Generator
+                </h1>
+            </div>
+            <p class="text-gray-400 text-sm">
+                Whisper your desires to the stars and receive a magical, detailed wish and vision.
+            </p>
+        </header>
+
+        <!-- Input Area -->
+        <section>
+            <label for="wish-prompt" class="block text-sm font-medium text-gray-300 mb-2">
+                What kind of wish do you seek? (e.g., "for creativity", "for true friendship", "a journey")
+            </label>
+            <textarea id="wish-prompt" rows="3" placeholder="Tell the universe what you need..."
+                class="w-full p-3 rounded-lg bg-gray-700 text-white placeholder-gray-500 border border-gray-600 focus:ring-2 focus:ring-purple-400 resize-none"></textarea>
+        </section>
+
+        <!-- Generate Button -->
+        <div class="flex flex-col sm:flex-row space-y-4 sm:space-y-0 sm:space-x-4">
+            <button id="generate-btn"
+                class="generate-button w-full py-3 px-6 rounded-lg text-white font-semibold flex items-center justify-center transition duration-200">
+                <i data-lucide="wand-2" class="w-5 h-5 mr-2"></i>
+                Generate Cosmic Fortune
+            </button>
+        </div>
+
+        <!-- Output Area for Wish Text -->
+        <section>
+            <h2 class="text-xl font-semibold text-gray-200 mb-3 flex items-center space-x-2">
+                <i data-lucide="star" class="w-5 h-5 text-accent-color"></i>
+                Your Wish Manifested
+            </h2>
+            <div id="wish-output" class="wish-output p-4 rounded-lg text-gray-200 italic min-h-[80px] flex items-center justify-center text-center">
+                Enter your prompt and click 'Generate Cosmic Fortune' to summon your destiny.
+            </div>
+            <div id="wish-download-area" class="mt-4 hidden">
+                <button id="download-wish-btn" class="download-button w-full py-2 px-4 rounded-lg text-white font-semibold transition duration-200 flex items-center justify-center text-sm">
+                    <i data-lucide="download" class="w-4 h-4 mr-2"></i> Download Wish Text (.txt)
+                </button>
+            </div>
+        </section>
+
+        <!-- Image Output Area -->
+        <section id="image-section" class="hidden mt-6">
+            <h2 class="text-xl font-semibold text-gray-200 mb-3 flex items-center space-x-2">
+                <i data-lucide="image" class="w-5 h-5 text-accent-color"></i>
+                Cosmic Vision
+            </h2>
+            <div id="image-output" class="rounded-xl overflow-hidden card border-gray-600 bg-gray-700 min-h-[150px] flex items-center justify-center">
+                <!-- Image goes here -->
+            </div>
+            <div id="image-download-area" class="mt-4 hidden">
+                <button id="download-vision-btn" class="download-button w-full py-2 px-4 rounded-lg text-white font-semibold transition duration-200 flex items-center justify-center text-sm">
+                    <i data-lucide="download" class="w-4 h-4 mr-2"></i> Download Cosmic Vision (.png)
+                </button>
+            </div>
+        </section>
+        
+        <!-- Loading Indicator and Status Message -->
+        <div id="status-message" class="text-center text-sm font-medium h-6"></div>
+
+    </div>
+
+    <script>
+        // Set up Lucide icons
+        lucide.createIcons();
+
+        // --- 1. Global API/Platform Constants (Switched to 'var' for robust environment access) ---
+        var TEXT_MODEL_NAME = "gemini-2.5-flash-preview-09-2025";
+        var TEXT_API_URL = `https://generativelanguage.googleapis.com/v1beta/models/${TEXT_MODEL_NAME}:generateContent?key=`;
+        
+        var IMAGE_MODEL_NAME = "imagen-3.0-generate-002";
+        var IMAGE_API_URL = `https://generativelanguage.googleapis.com/v1beta/models/${IMAGE_MODEL_NAME}:predict?key=`;
+        
+        var API_KEY = ""; // Canvas will provide key at runtime
+
+        var SYSTEM_PROMPT = "You are the Great Wish Weaver. Your task is to take a simple request or theme from the user and transform it into a beautifully worded, inspiring, and detailed wish. The wish must be a single paragraph, beginning with 'I wish for...' and should be evocative and highly specific, focusing on abstract concepts, fortune, or fulfillment. Do not include any titles or introductory phrases, just the wish itself.";
+
+        // Global constants for Firebase context (required but unused for this non-database app)
+        var __app_id = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        var __firebase_config = typeof __firebase_config !== 'undefined' ? __firebase_config : '{}';
+
+        // --- 2. Global UI Element Variables and Data Storage ---
+        let generateBtn;
+        let wishPromptInput;
+        let wishOutputDiv;
+        let wishDownloadArea;
+        let downloadWishBtn;
+        let imageSectionDiv;
+        let imageOutputDiv;
+        let imageDownloadArea;
+        let downloadVisionBtn;
+        let statusMessageDiv;
+        
+        // Global storage for the generated content to be downloaded
+        let lastGeneratedWishText = ""; 
+        let lastGeneratedImageUrl = ""; 
+
+        /**
+         * Initializes the application once the DOM is fully loaded.
+         */
+        window.onload = function() {
+            // Assign DOM references
+            generateBtn = document.getElementById('generate-btn');
+            wishPromptInput = document.getElementById('wish-prompt');
+            wishOutputDiv = document.getElementById('wish-output');
+            wishDownloadArea = document.getElementById('wish-download-area');
+            downloadWishBtn = document.getElementById('download-wish-btn');
+            imageSectionDiv = document.getElementById('image-section');
+            imageOutputDiv = document.getElementById('image-output');
+            imageDownloadArea = document.getElementById('image-download-area');
+            downloadVisionBtn = document.getElementById('download-vision-btn');
+            statusMessageDiv = document.getElementById('status-message');
+
+            // Attach event listeners
+            if (generateBtn) {
+                generateBtn.addEventListener('click', generateWish);
+            }
+            if (downloadWishBtn) {
+                downloadWishBtn.addEventListener('click', downloadWishText);
+            }
+            if (downloadVisionBtn) {
+                downloadVisionBtn.addEventListener('click', downloadCosmicVision);
+            }
+        };
+
+
+        /**
+         * Updates the status message in the UI.
+         * @param {string} message The message to display.
+         * @param {string} color Tailwind color class for the text.
+         */
+        function updateStatus(message, color = 'text-yellow-400') {
+            if (statusMessageDiv) {
+                statusMessageDiv.innerHTML = `<span class="${color} transition-opacity duration-300">${message}</span>`;
+            }
+        }
+
+
+        /**
+         * Helper function to convert Base64 string to a Blob.
+         * @param {string} base64 The Base64 data string (not including the mime type prefix).
+         * @param {string} mimeType The MIME type of the data (e.g., 'image/png').
+         * @returns {Blob} The created Blob object.
+         */
+        function base64ToBlob(base64, mimeType) {
+            const byteString = atob(base64);
+            const ab = new ArrayBuffer(byteString.length);
+            const ia = new Uint8Array(ab);
+            for (let i = 0; i < byteString.length; i++) {
+                ia[i] = byteString.charCodeAt(i);
+            }
+            return new Blob([ab], { type: mimeType });
+        }
+        
+        /**
+         * Triggers a download for any piece of data.
+         * @param {Blob|string} data The data to download (Blob for images, string for text).
+         * @param {string} filename The name of the file to save.
+         * @param {string} mimeType The MIME type of the data.
+         */
+        function downloadFile(data, filename, mimeType) {
+            const blob = (typeof data === 'string') ? new Blob([data], { type: mimeType }) : data;
+            
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+        
+        /**
+         * Downloads the generated wish text.
+         */
+        function downloadWishText() {
+            if (lastGeneratedWishText) {
+                updateStatus("Downloading wish text...", 'text-gray-400');
+                downloadFile(lastGeneratedWishText, 'cosmic_wish.txt', 'text/plain');
+                updateStatus("Wish text download complete.", 'text-green-400');
+            }
+        }
+
+        /**
+         * Downloads the generated cosmic vision (PNG image).
+         */
+        function downloadCosmicVision() {
+            if (lastGeneratedImageUrl) {
+                updateStatus("Downloading cosmic vision...", 'text-gray-400');
+                
+                // Data is in format: 'data:image/png;base64,.....'
+                const base64Data = lastGeneratedImageUrl.split(',')[1];
+                const blob = base64ToBlob(base64Data, 'image/png');
+                
+                downloadFile(blob, 'cosmic_vision.png', 'image/png');
+                updateStatus("Cosmic vision download complete.", 'text-green-400');
+            }
+        }
+
+
+        /**
+         * Generates a wish using the Gemini API with exponential backoff.
+         * (Same logic as before, ensuring robust error handling and retries)
+         */
+        async function fetchWish(prompt, maxRetries = 5) {
+            const userQuery = `Generate a wish based on this idea: ${prompt}`;
+            
+            const payload = {
+                contents: [{ parts: [{ text: userQuery }] }],
+                systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+            };
+
+            for (let attempt = 0; attempt < maxRetries; attempt++) {
+                try {
+                    const response = await fetch(TEXT_API_URL + API_KEY, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!response.ok) {
+                        console.error(`TEXT API Error on attempt ${attempt + 1}: Status ${response.status} - ${response.statusText}`);
+                        const errorBody = await response.text();
+                        console.error("TEXT API Error Body:", errorBody);
+                        
+                        if (response.status === 429 && attempt < maxRetries - 1) {
+                            const delay = Math.pow(2, attempt) * 1000 + Math.random() * 500;
+                            await new Promise(resolve => setTimeout(resolve, delay));
+                            continue;
+                        }
+                        throw new Error(`Text generation failed: Status ${response.status}. See console for details.`);
+                    }
+
+                    const result = await response.json();
+                    let text = result.candidates?.[0]?.content?.parts?.[0]?.text || "The stars went silent. Try a different prompt.";
+                    
+                    text = text.trim().replace(/^['"]|['"]$/g, ''); 
+                    
+                    return text;
+
+                } catch (error) {
+                    console.error("Text fetch attempt failed:", error);
+                    if (attempt === maxRetries - 1) {
+                        return `A deep cosmic energy error prevented the wish from forming. Error: ${error.message}`;
+                    }
+                    const delay = Math.pow(2, attempt) * 1000 + Math.random() * 500;
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                }
+            }
+            return "The cosmos is currently unavailable for text generation after multiple retries.";
+        }
+
+        /**
+         * Generates an image using the Imagen API.
+         * (Same logic as before, ensuring robust error handling and retries)
+         */
+        async function fetchImage(prompt, maxRetries = 3) {
+            const finalPrompt = `Digital fantasy painting of the concept described by this wish: "${prompt}". Cosmic, ethereal, glowing colors, high detail, 8K, wide aspect ratio.`;
+            const payload = { 
+                instances: { prompt: finalPrompt }, 
+                parameters: { "sampleCount": 1 } 
+            };
+
+            for (let attempt = 0; attempt < maxRetries; attempt++) {
+                try {
+                    const response = await fetch(IMAGE_API_URL + API_KEY, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!response.ok) {
+                        console.error(`IMAGE API Error on attempt ${attempt + 1}: Status ${response.status} - ${response.statusText}`);
+                        const errorBody = await response.text();
+                        console.error("IMAGE API Error Body:", errorBody);
+
+                        if (response.status === 429 && attempt < maxRetries - 1) {
+                            const delay = Math.pow(2, attempt) * 1000 + Math.random() * 500;
+                            await new Promise(resolve => setTimeout(resolve, delay));
+                            continue;
+                        }
+                        throw new Error(`Image generation failed: Status ${response.status}. See console for details.`);
+                    }
+
+                    const result = await response.json();
+                    const base64Data = result.predictions?.[0]?.bytesBase64Encoded;
+
+                    if (base64Data) {
+                        return `data:image/png;base64,${base64Data}`;
+                    } else {
+                        throw new Error("No image data returned from API response.");
+                    }
+
+                } catch (error) {
+                    console.error("Image fetch attempt failed:", error);
+                    if (attempt === maxRetries - 1) {
+                        return null;
+                    }
+                    const delay = Math.pow(2, attempt) * 1000 + Math.random() * 500;
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                }
+            }
+            return null;
+        }
+
+
+        /**
+         * Main function to handle the wish generation workflow.
+         */
+        async function generateWish() {
+            // Check if DOM elements are ready
+            if (!wishPromptInput || !generateBtn) {
+                 console.error("DOM elements not initialized. Ensure window.onload has run.");
+                 updateStatus("Initialization Error: DOM elements not ready.", 'text-red-400');
+                 return;
+            }
+
+            const prompt = wishPromptInput.value.trim();
+
+            if (!prompt) {
+                wishOutputDiv.innerHTML = `<span class="text-red-400 font-semibold">🌌 Please whisper your desire into the prompt box before summoning fortune.</span>`;
+                imageSectionDiv.classList.add('hidden');
+                updateStatus("Input required.", 'text-red-400');
+                // Hide download buttons on new run/error
+                lastGeneratedWishText = "";
+                lastGeneratedImageUrl = "";
+                wishDownloadArea.classList.add('hidden');
+                imageDownloadArea.classList.add('hidden');
+                return;
+            }
+
+            // --- Reset UI and Start Loading State ---
+            generateBtn.disabled = true;
+            generateBtn.innerHTML = '<div class="spinner"></div>';
+            wishOutputDiv.innerHTML = `<p class="text-gray-400 italic">Casting the spell...</p>`;
+            imageSectionDiv.classList.add('hidden');
+            imageOutputDiv.innerHTML = '';
+            lastGeneratedWishText = "";
+            lastGeneratedImageUrl = "";
+            wishDownloadArea.classList.add('hidden');
+            imageDownloadArea.classList.add('hidden');
+            
+            let generatedWish = null;
+
+            try {
+                // --- Step 1: Generate Text Wish ---
+                updateStatus("Step 1: Summoning the spoken wish...", 'text-yellow-400');
+                generatedWish = await fetchWish(prompt);
+                
+                // If text generation failed, the error message is already the generatedWish content
+                if (generatedWish.includes("failed") || generatedWish.includes("error")) {
+                     wishOutputDiv.innerHTML = `<span class="text-red-400">${generatedWish}</span>`;
+                     updateStatus("Wish text failed. Check console for API details.", 'text-red-400');
+                     return;
+                }
+                
+                // Update UI with the successful text result
+                lastGeneratedWishText = generatedWish;
+                wishOutputDiv.innerHTML = generatedWish;
+                wishDownloadArea.classList.remove('hidden'); // Show download button
+                
+                // --- Step 2: Generate Image ---
+                updateStatus("Step 2: Manifesting the cosmic vision...", 'text-yellow-400');
+                imageOutputDiv.innerHTML = '<div class="spinner w-8 h-8"></div>'; // Show larger spinner for image load
+                imageSectionDiv.classList.remove('hidden');
+
+                const imageUrl = await fetchImage(generatedWish);
+
+                if (imageUrl) {
+                    lastGeneratedImageUrl = imageUrl;
+                    imageOutputDiv.innerHTML = `<img src="${imageUrl}" alt="Generated Cosmic Vision" class="w-full h-auto object-cover rounded-xl">`;
+                    imageDownloadArea.classList.remove('hidden'); // Show download button
+                    updateStatus("Wish successfully manifested, both written and visual!", 'text-green-400');
+                } else {
+                    imageOutputDiv.innerHTML = `<p class="text-red-400 p-4">Cosmic energy depleted. Could not manifest a visual image. Check the console for API errors.</p>`;
+                    updateStatus("Wish text generated, but image generation failed.", 'text-red-400');
+                }
+
+            } catch (error) {
+                // This catch handles errors from the main process (e.g. non-API errors in the workflow)
+                wishOutputDiv.innerHTML = `<span class="text-red-400">Fatal Workflow Error: Could not complete the cosmic summoning. Check the console for details.</span>`;
+                imageSectionDiv.classList.add('hidden');
+                updateStatus(`Critical error during manifestation: ${error.message}`, 'text-red-400');
+                console.error("Wish generation failed with unhandled workflow error:", error);
+            } finally {
+                // Re-enable button and reset state
+                generateBtn.disabled = false;
+                generateBtn.innerHTML = '<i data-lucide="wand-2" class="w-5 h-5 mr-2"></i>Generate Cosmic Fortune';
+                // Re-create icons to ensure the wand appears again
+                lucide.createIcons();
+            }
+        }
+    </script>
+</body>
+</html>
